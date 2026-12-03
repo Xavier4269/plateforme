@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portail</title>
+<style>
+/* Design repris de Socius (app de gestion d'association) */
+:root{--accent:#4f46e5;--accent-ink:#fff;--accent-soft:color-mix(in srgb,var(--accent) 10%,white);--accent-line:color-mix(in srgb,var(--accent) 35%,white);--bg:#f6f7f9;--panel:#fff;--line:#e6e8ec;--line-strong:#d4d8de;--text:#0f172a;--text-2:#334155;--muted:#64748b;--green:#059669;--green-bg:#ecfdf5;--red:#dc2626;--red-bg:#fef2f2;--blue-bg:#eff6ff;--radius:10px;--shadow:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);--shadow-lg:0 10px 30px -10px rgba(15,23,42,.25);--font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font:14px/1.5 var(--font);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+h1,h2{margin:0;line-height:1.25;letter-spacing:-.01em}h1{font-size:22px;font-weight:650}h2{font-size:15px;font-weight:600}
+p{margin:0 0 .6em}.muted{color:var(--muted)}.small{font-size:12.5px}[hidden]{display:none!important}
+.icon{width:16px;height:16px;flex:none}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text)}.brand:hover{text-decoration:none}
+.brand-logo{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:13px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+.brand-logo.lg{width:44px;height:44px;font-size:17px;border-radius:11px}
+.brand-text{display:flex;flex-direction:column}.brand-text strong{font-size:14px}.brand-text small{color:var(--muted);font-size:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:1px solid transparent;border-radius:8px;font:inherit;font-weight:550;cursor:pointer;white-space:nowrap}
+.btn:hover{text-decoration:none}.btn:disabled{opacity:.6;cursor:wait}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.12)}.btn-primary:hover{background:color-mix(in srgb,var(--accent) 88%,black)}
+.btn-secondary{background:#fff;border-color:var(--line-strong);color:var(--text);box-shadow:var(--shadow)}.btn-secondary:hover{background:#f8fafc}
+.btn-ghost{background:transparent;color:var(--text-2)}.btn-ghost:hover{background:#eef0f3}
+.btn-sm{height:30px;padding:0 10px;font-size:13px}.btn-block{width:100%}
+.field{display:flex;flex-direction:column;gap:5px}.field-label{font-size:13px;font-weight:550;color:var(--text-2)}
+input{width:100%;min-height:36px;padding:7px 11px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;font:inherit;color:var(--text)}
+input:focus{outline:none;border-color:var(--accent-line);box-shadow:0 0 0 3px var(--accent-soft)}
+.flash{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:var(--radius);border:1px solid;font-weight:500}
+.flash-success{background:var(--green-bg);border-color:#a7f3d0;color:#065f46}.flash-error{background:var(--red-bg);border-color:#fecaca;color:#991b1b}.flash-info{background:var(--blue-bg);border-color:#bfdbfe;color:#1e3a8a}
+/* Écrans connexion / inscription */
+body.auth{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:radial-gradient(1200px 500px at 50% -10%,var(--accent-soft),transparent),var(--bg)}
+.auth-box{width:100%;max-width:400px;padding:32px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;gap:14px}
+.auth-box h1{font-size:20px}.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:6px;font-size:16px}
+.auth-links{text-align:center;font-size:13px;color:var(--muted);margin:0}
+.ref-note{font-size:13px;padding:8px 12px;border-radius:8px;background:var(--accent-soft);color:var(--accent)}
+/* Écran portail */
+body.portal{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--accent-soft),var(--bg) 340px)}
+.public-head{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1080px;width:100%;margin:0 auto;padding:18px 24px;flex-wrap:wrap}
+.me{display:flex;align-items:center;gap:10px}
+.avatar{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#0ea5e9));color:#fff;font-weight:600;font-size:12px;text-transform:uppercase}
+.main{flex:1;width:100%;max-width:1080px;margin:0 auto;padding:12px 24px 64px;display:flex;flex-direction:column;gap:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.card-body{padding:18px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.app-card{display:flex;flex-direction:column;gap:10px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);color:var(--text)}
+a.app-card:hover{text-decoration:none;border-color:var(--accent-line)}
+.app-ico{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--accent-soft);color:var(--accent)}
+.app-ico .icon{width:20px;height:20px}
+.app-card.locked{background:#fafbfc}.app-card.locked .app-ico{background:#f1f5f9;color:var(--muted)}
+.badge{display:inline-flex;align-self:flex-start;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:550;line-height:20px;background:var(--accent-soft);color:var(--accent)}
+.badge-gray{background:#f1f5f9;color:var(--muted)}
+.copy-row{display:flex;gap:8px}.copy-row input{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+</style>
+</head>
+<body class="auth">
+
+<!-- ================= CONNEXION ================= -->
+<section id="v-login" class="auth-box" hidden>
+  <div class="auth-brand"><span class="brand-logo lg" data-initials></span><strong data-org></strong></div>
+  <h1>Connexion</h1>
+  <p class="muted small" style="margin:0">Un seul identifiant pour toutes vos applications.</p>
+  <div data-msg></div>
+  <form id="f-login" class="stack" style="display:flex;flex-direction:column;gap:12px">
+    <label class="field"><span class="field-label">E-mail</span><input name="email" type="email" autocomplete="email" required></label>
+    <label class="field"><span class="field-label">Mot de passe</span><input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn btn-primary btn-block">Se connecter</button>
+  </form>
+  <p class="auth-links"><a href="#oubli">Mot de passe oublié ?</a> · <a href="#inscription">Créer un compte</a></p>
+</section>
+
+<!-- ================= INSCRIPTION ================= -->
+<section id="v-signup" class="auth-box" hidden>
+  <div class="auth-brand"><span class="brand-logo lg" data-initials></span><strong data-org></strong></div>
+  <h1>Créer un compte</h1>
+  <div id="ref-note" class="ref-note" hidden></div>
+  <div data-msg></div>
+  <form id="f-signup" style="display:flex;flex-direction:column;gap:12px">
+    <label class="field"><span class="field-label">Nom complet</span><input name="nom" autocomplete="name" required maxlength="120"></label>
+    <label class="field"><span class="field-label">E-mail</span><input name="email" type="email" autocomplete="email" required></label>
+    <label class="field"><span class="field-label">Mot de passe (8 caractères min.)</span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+    <button class="btn btn-primary btn-block">Créer mon compte</button>
+  </form>
+  <p class="auth-links">Déjà inscrit ? <a href="#connexion">Se connecter</a></p>
+</section>
+
+<!-- ================= MOT DE PASSE OUBLIÉ ================= -->
+<section id="v-forgot" class="auth-box" hidden>
+  <div class="auth-brand"><span class="brand-logo lg" data-initials></span><strong data-org></strong></div>
+  <h1>Mot de passe oublié</h1>
+  <div data-msg></div>
+  <form id="f-forgot" style="display:flex;flex-direction:column;gap:12px">
+    <label class="field"><span class="field-label">E-mail</span><input name="email" type="email" required></label>
+    <button class="btn btn-primary btn-block">Recevoir un lien</button>
+  </form>
+  <p class="auth-links"><a href="#connexion">Retour à la connexion</a></p>
+</section>
+
+<!-- ================= NOUVEAU MOT DE PASSE ================= -->
+<section id="v-reset" class="auth-box" hidden>
+  <h1>Nouveau mot de passe</h1>
+  <div data-msg></div>
+  <form id="f-reset" style="display:flex;flex-direction:column;gap:12px">
+    <label class="field"><span class="field-label">Nouveau mot de passe</span><input name="password" type="password" minlength="8" required></label>
+    <button class="btn btn-primary btn-block">Enregistrer</button>
+  </form>
+</section>
+
+<!-- ================= PORTAIL ================= -->
+<div id="v-portal" hidden style="display:contents">
+  <header class="public-head">
+    <a class="brand" href="#"><span class="brand-logo" data-initials></span><span class="brand-text"><strong data-org></strong><small>Portail</small></span></a>
+    <div class="me">
+      <span class="avatar" id="me-av"></span>
+      <span class="brand-text"><strong id="me-name"></strong><small id="me-role"></small></span>
+      <button class="btn btn-ghost btn-sm" id="logout" title="Se déconnecter">Déconnexion</button>
+    </div>
+  </header>
+  <main class="main">
+    <div>
+      <h1 id="hello">Bonjour</h1>
+      <p class="muted" style="margin-top:4px">Choisissez l'application à ouvrir.</p>
+    </div>
+    <div data-msg></div>
+    <div class="apps" id="apps"></div>
+    <div class="card" id="ref-card" hidden>
+      <div class="card-head"><h2>Mon lien de parrainage</h2><span class="badge" id="ref-code"></span></div>
+      <div class="card-body">
+        <p class="muted small">Les personnes qui s'inscrivent avec ce lien rejoignent votre réseau.</p>
+        <div class="copy-row"><input id="ref-link" readonly><button class="btn btn-secondary" id="copy">Copier</button></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+/* ====================== À CONFIGURER ====================== */
+const CONFIG = {
+  supabaseUrl: 'https://cctsnhmselulvgcilzis.supabase.co',
+  supabaseKey: 'sb_publishable_5W8oLRBsgMpm3CmQo53n4g_gnlPqCuY', // clé publique (jamais la service_role)
+  orgName: 'YMA',
+  accent: '#4f46e5',
+  appParrainage: 'boutique',                   // app qui porte le lien de parrainage
+  // Adresse et icône de chaque app (le code = colonne "code" de la table apps)
+  apps: {
+    association: { url: 'https://association.votredomaine.com', icon: 'heart' },
+    boutique:    { url: 'https://boutique.votredomaine.com',    icon: 'bag' },
+    yma_city:    { url: 'https://ymacity.votredomaine.com',     icon: 'chart' },
+    simulateur:  { url: 'https://simulateur.votredomaine.com',  icon: 'calc' },
+  },
+};
+/* ========================================================== */
+
+const ICONS = {
+  heart:'<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>',
+  bag:'<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>',
+  chart:'<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+  calc:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h4"/>',
+  app:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+};
+const icon = (n) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||ICONS.app}</svg>`;
+const ROLE_LABELS = { super_admin:'Super administrateur', admin_app:'Administrateur', gestionnaire:'Gestionnaire', membre:'Membre', client:'Client', prospect:'Prospect', affilie:'Affilié' };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const initials = (s) => String(s||'').trim().split(/\s+/).slice(0,2).map((w) => w[0]).join('');
+
+document.documentElement.style.setProperty('--accent', CONFIG.accent);
+document.title = `Portail · ${CONFIG.orgName}`;
+document.querySelectorAll('[data-org]').forEach((e) => e.textContent = CONFIG.orgName);
+document.querySelectorAll('[data-initials]').forEach((e) => e.textContent = initials(CONFIG.orgName) || 'P');
+
+const sb = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
+const params = new URLSearchParams(location.search);
+// Mémorise l'app et le code de parrainage reçus par le lien (?app=boutique&ref=ABC12345)
+if (params.get('ref')) sessionStorageSafe('set', 'ref', params.get('ref').toUpperCase().slice(0, 20));
+if (params.get('app')) sessionStorageSafe('set', 'app', params.get('app').slice(0, 40));
+function sessionStorageSafe(op, k, v) { try { return op === 'set' ? sessionStorage.setItem(k, v) : sessionStorage.getItem(k); } catch { return null; } }
+
+const views = ['login','signup','forgot','reset','portal'];
+function show(v, msg) {
+  views.forEach((x) => document.getElementById('v-' + x).hidden = x !== v);
+  document.body.className = v === 'portal' ? 'portal' : 'auth';
+  document.querySelectorAll('[data-msg]').forEach((e) => e.innerHTML = '');
+  if (msg) flash(msg.type, msg.text);
+}
+function flash(type, text) {
+  const el = [...document.querySelectorAll('[data-msg]')].find((e) => !e.closest('[hidden]'));
+  if (el) el.innerHTML = `<div class="flash flash-${type}">${esc(text)}</div>`;
+}
+const FR_ERR = { 'Invalid login credentials':'E-mail ou mot de passe incorrect.', 'Email not confirmed':'Confirmez d\'abord votre e-mail (lien reçu par e-mail).', 'User already registered':'Un compte existe déjà avec cet e-mail : connectez-vous.' };
+const errText = (e) => FR_ERR[e?.message] || e?.message || 'Une erreur est survenue.';
+async function busy(form, fn) { const b = form.querySelector('button'); b.disabled = true; try { await fn(); } finally { b.disabled = false; } }
+
+async function route() {
+  const { data: { session } } = await sb.auth.getSession();
+  const h = location.hash;
+  if (h.includes('type=recovery')) return show('reset');
+  if (session) return renderPortal(session.user);
+  if (h === '#inscription' || (sessionStorageSafe('get','ref') && h !== '#connexion' && h !== '#oubli')) {
+    const ref = sessionStorageSafe('get', 'ref');
+    const note = document.getElementById('ref-note');
+    note.hidden = !ref; if (ref) note.textContent = `Invitation avec le code de parrainage ${ref}`;
+    return show('signup');
+  }
+  if (h === '#oubli') return show('forgot');
+  show('login');
+}
+window.addEventListener('hashchange', route);
+
+document.getElementById('f-login').addEventListener('submit', (e) => { e.preventDefault(); const f = e.target;
+  busy(f, async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value });
+    if (error) return flash('error', errText(error));
+    location.hash = ''; route();
+  });
+});
+
+document.getElementById('f-signup').addEventListener('submit', (e) => { e.preventDefault(); const f = e.target;
+  busy(f, async () => {
+    const app = sessionStorageSafe('get','app') || (sessionStorageSafe('get','ref') ? CONFIG.appParrainage : null);
+    const { data, error } = await sb.auth.signUp({
+      email: f.email.value.trim(), password: f.password.value,
+      options: { emailRedirectTo: location.origin + location.pathname,
+                 data: { nom: f.nom.value.trim(), app, ref: sessionStorageSafe('get','ref') } },
+    });
+    if (error) return flash('error', errText(error));
+    if (data.session) return route();
+    show('login', { type: 'success', text: 'Compte créé. Ouvrez le lien reçu par e-mail pour confirmer votre adresse, puis connectez-vous.' });
+  });
+});
+
+document.getElementById('f-forgot').addEventListener('submit', (e) => { e.preventDefault(); const f = e.target;
+  busy(f, async () => {
+    await sb.auth.resetPasswordForEmail(f.email.value.trim(), { redirectTo: location.origin + location.pathname });
+    flash('success', 'Si un compte existe pour cet e-mail, un lien vient d\'être envoyé.');
+  });
+});
+
+document.getElementById('f-reset').addEventListener('submit', (e) => { e.preventDefault(); const f = e.target;
+  busy(f, async () => {
+    const { error } = await sb.auth.updateUser({ password: f.password.value });
+    if (error) return flash('error', errText(error));
+    history.replaceState(null, '', location.pathname); route();
+  });
+});
+
+document.getElementById('logout').addEventListener('click', async () => { await sb.auth.signOut(); location.hash = '#connexion'; route(); });
+
+async function renderPortal(user) {
+  show('portal');
+  const [{ data: profil }, { data: roles }, { data: apps }] = await Promise.all([
+    sb.from('profils').select('nom,email,code_parrainage').eq('id', user.id).maybeSingle(),
+    sb.from('roles_apps').select('app,role').eq('user_id', user.id),
+    sb.from('apps').select('code,nom,inscription_publique').order('nom'),
+  ]);
+  const nom = profil?.nom || user.email;
+  const isSuper = (roles||[]).some((r) => r.app === '*' && r.role === 'super_admin');
+  const roleOf = Object.fromEntries((roles||[]).filter((r) => r.app !== '*').map((r) => [r.app, r.role]));
+
+  document.getElementById('me-av').textContent = initials(nom);
+  document.getElementById('me-name').textContent = nom;
+  document.getElementById('me-role').textContent = isSuper ? ROLE_LABELS.super_admin : (profil?.email || '');
+  document.getElementById('hello').textContent = `Bonjour ${nom.split(' ')[0]}`;
+
+  const list = (apps||[]).map((a) => {
+    const cfg = CONFIG.apps[a.code] || {};
+    const role = isSuper ? 'super_admin' : roleOf[a.code];
+    if (role) return `<a class="app-card" href="${esc(cfg.url || '#')}"><span class="app-ico">${icon(cfg.icon)}</span><h2>${esc(a.nom)}</h2><span class="badge">${esc(ROLE_LABELS[role] || role)}</span></a>`;
+    if (a.inscription_publique) return `<div class="app-card locked"><span class="app-ico">${icon(cfg.icon)}</span><h2>${esc(a.nom)}</h2><button class="btn btn-secondary btn-sm" data-join="${esc(a.code)}">Rejoindre</button></div>`;
+    return ''; // app réservée : invisible pour ceux qui n'y ont pas accès
+  }).join('');
+  document.getElementById('apps').innerHTML = list || '<p class="muted">Aucune application disponible pour votre compte.</p>';
+
+  document.querySelectorAll('[data-join]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const { error } = await sb.rpc('rejoindre_app', { p_app: b.dataset.join });
+    if (error) { b.disabled = false; return flash('error', errText(error)); }
+    renderPortal(user);
+  }));
+
+  const refCard = document.getElementById('ref-card');
+  refCard.hidden = !(profil?.code_parrainage && (isSuper || roleOf[CONFIG.appParrainage]));
+  if (!refCard.hidden) {
+    const link = `${location.origin}${location.pathname}?app=${encodeURIComponent(CONFIG.appParrainage)}&ref=${encodeURIComponent(profil.code_parrainage)}`;
+    document.getElementById('ref-code').textContent = profil.code_parrainage;
+    document.getElementById('ref-link').value = link;
+    document.getElementById('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); flash('success', 'Lien copié.'); } catch { document.getElementById('ref-link').select(); } };
+  }
+}
+
+if (CONFIG.supabaseUrl.includes('VOTRE-PROJET')) {
+  show('login', { type: 'info', text: 'Configuration requise : renseignez supabaseUrl et supabaseKey dans le fichier.' });
+} else {
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') show('reset'); });
+  route();
+}
+</script>
+</body>
+</html>
