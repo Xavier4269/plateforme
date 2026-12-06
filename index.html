@@ -146,10 +146,12 @@ const CONFIG = {
   appParrainage: 'boutique',                   // app qui porte le lien de parrainage
   // Adresse et icône de chaque app (le code = colonne "code" de la table apps)
   apps: {
-    association: { url: 'https://asbl-zs3v.vercel.app', icon: 'heart' },
+    // sso: true = connexion automatique (l'app reçoit l'identité du portail)
+    association: { url: 'https://ADRESSE-DE-TON-APP-ASBL.vercel.app', icon: 'heart', sso: true },
     boutique:    { url: 'https://boutique.votredomaine.com',    icon: 'bag' },
     yma_city:    { url: 'https://ymacity.votredomaine.com',     icon: 'chart' },
     simulateur:  { url: 'https://simulateur.votredomaine.com',  icon: 'calc' },
+    mlm_demo1:   { url: 'https://mlm-sooty.vercel.app',         icon: 'chart', sso: true },
   },
 };
 /* ========================================================== */
@@ -251,11 +253,15 @@ document.getElementById('logout').addEventListener('click', async () => { await 
 
 async function renderPortal(user) {
   show('portal');
-  const [{ data: profil }, { data: roles }, { data: apps }] = await Promise.all([
+  const [rP, rR, rA] = await Promise.all([
     sb.from('profils').select('nom,email,code_parrainage').eq('id', user.id).maybeSingle(),
     sb.from('roles_apps').select('app,role').eq('user_id', user.id),
     sb.from('apps').select('code,nom,inscription_publique').order('nom'),
   ]);
+  const profil = rP.data, roles = rR.data, apps = rA.data;
+  // Affiche la cause exacte si une lecture échoue (droits, table absente…)
+  const errs = [['profils', rP.error], ['roles_apps', rR.error], ['apps', rA.error]].filter(([, e]) => e);
+  if (errs.length) setTimeout(() => flash('error', 'Lecture impossible — ' + errs.map(([t, e]) => `${t} : ${e.message}`).join(' | ')), 0);
   const nom = profil?.nom || user.email;
   const isSuper = (roles||[]).some((r) => r.app === '*' && r.role === 'super_admin');
   const roleOf = Object.fromEntries((roles||[]).filter((r) => r.app !== '*').map((r) => [r.app, r.role]));
@@ -268,11 +274,19 @@ async function renderPortal(user) {
   const list = (apps||[]).map((a) => {
     const cfg = CONFIG.apps[a.code] || {};
     const role = isSuper ? 'super_admin' : roleOf[a.code];
-    if (role) return `<a class="app-card" href="${esc(cfg.url || '#')}"><span class="app-ico">${icon(cfg.icon)}</span><h2>${esc(a.nom)}</h2><span class="badge">${esc(ROLE_LABELS[role] || role)}</span></a>`;
+    if (role) return `<a class="app-card" href="${esc(cfg.url || '#')}"${cfg.sso ? ` data-sso="${esc(a.code)}"` : ''}><span class="app-ico">${icon(cfg.icon)}</span><h2>${esc(a.nom)}</h2><span class="badge">${esc(ROLE_LABELS[role] || role)}</span></a>`;
     if (a.inscription_publique) return `<div class="app-card locked"><span class="app-ico">${icon(cfg.icon)}</span><h2>${esc(a.nom)}</h2><button class="btn btn-secondary btn-sm" data-join="${esc(a.code)}">Rejoindre</button></div>`;
     return ''; // app réservée : invisible pour ceux qui n'y ont pas accès
   }).join('');
   document.getElementById('apps').innerHTML = list || '<p class="muted">Aucune application disponible pour votre compte.</p>';
+
+  // Ouverture avec connexion automatique : le jeton passe dans le fragment # (jamais envoyé aux serveurs)
+  document.querySelectorAll('a[data-sso]').forEach((a) => a.addEventListener('click', async (e) => {
+    e.preventDefault();
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return route();
+    location.href = `${CONFIG.apps[a.dataset.sso].url.replace(/\/+$/, '')}/sso#access_token=${encodeURIComponent(session.access_token)}`;
+  }));
 
   document.querySelectorAll('[data-join]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
