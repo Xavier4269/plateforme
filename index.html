@@ -51,6 +51,20 @@ a.app-card:hover{text-decoration:none;border-color:var(--accent-line)}
 .app-card.locked{background:#fafbfc}.app-card.locked .app-ico{background:#f1f5f9;color:var(--muted)}
 .badge{display:inline-flex;align-self:flex-start;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:550;line-height:20px;background:var(--accent-soft);color:var(--accent)}
 .badge-gray{background:#f1f5f9;color:var(--muted)}
+/* Administration des rôles */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.toolbar .field{flex:1;min-width:160px}
+select{min-height:36px;padding:7px 11px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;font:inherit;color:var(--text)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:10px 12px;border-bottom:1px solid var(--line);background:#fafbfc}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:1px 4px 1px 9px;border-radius:999px;font-size:12px;font-weight:550;line-height:22px;background:var(--accent-soft);color:var(--accent)}
+.chip button{border:0;background:transparent;color:inherit;cursor:pointer;width:18px;height:18px;border-radius:50%;line-height:1;font-size:14px}
+.chip button:hover{background:color-mix(in srgb,var(--accent) 18%,white)}
+.chip-super{background:#fef3c7;color:#92400e}
 .copy-row{display:flex;gap:8px}.copy-row input{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
 </style>
 </head>
@@ -131,6 +145,20 @@ a.app-card:hover{text-decoration:none;border-color:var(--accent-line)}
         <div class="copy-row"><input id="ref-link" readonly><button class="btn btn-secondary" id="copy">Copier</button></div>
       </div>
     </div>
+    <div class="card" id="admin-card" hidden>
+      <div class="card-head"><h2>Administration des rôles</h2><span class="badge badge-gray" id="admin-scope"></span></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:16px">
+        <form id="f-role" class="toolbar">
+          <label class="field"><span class="field-label">E-mail de la personne</span><input name="email" type="email" required placeholder="personne@exemple.com"></label>
+          <label class="field" style="flex:0 1 200px"><span class="field-label">Application</span><select name="app" id="role-app"></select></label>
+          <label class="field" style="flex:0 1 200px"><span class="field-label">Rôle</span><select name="role" id="role-role"></select></label>
+          <button class="btn btn-primary">Attribuer</button>
+        </form>
+        <p class="muted small" style="margin:-8px 0 0">La personne doit d'abord avoir créé son compte sur le portail.</p>
+        <div class="toolbar"><label class="field"><span class="field-label">Rechercher</span><input id="admin-q" type="search" placeholder="Nom ou e-mail"></label></div>
+        <div class="table-wrap"><table><thead><tr><th>Personne</th><th>Rôles</th><th>Inscrit le</th></tr></thead><tbody id="admin-rows"></tbody></table></div>
+      </div>
+    </div>
   </main>
 </div>
 
@@ -147,7 +175,7 @@ const CONFIG = {
   // Adresse et icône de chaque app (le code = colonne "code" de la table apps)
   apps: {
     // sso: true = connexion automatique (l'app reçoit l'identité du portail)
-    association: { url: 'https://asbl-zs3v.vercel.app', icon: 'heart', sso: true },
+    association: { url: 'https://ADRESSE-DE-TON-APP-ASBL.vercel.app', icon: 'heart', sso: true },
     boutique:    { url: 'https://boutique.votredomaine.com',    icon: 'bag' },
     yma_city:    { url: 'https://ymacity.votredomaine.com',     icon: 'chart' },
     simulateur:  { url: 'https://simulateur.votredomaine.com',  icon: 'calc' },
@@ -295,6 +323,8 @@ async function renderPortal(user) {
     renderPortal(user);
   }));
 
+  renderAdmin(isSuper, (roles||[]).filter((r) => r.role === 'admin_app').map((r) => r.app), apps || []);
+
   const refCard = document.getElementById('ref-card');
   refCard.hidden = !(profil?.code_parrainage && (isSuper || roleOf[CONFIG.appParrainage]));
   if (!refCard.hidden) {
@@ -304,6 +334,67 @@ async function renderPortal(user) {
     document.getElementById('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); flash('success', 'Lien copié.'); } catch { document.getElementById('ref-link').select(); } };
   }
 }
+
+/* ====================== ADMINISTRATION DES RÔLES ====================== */
+const ROLES_SUPER = ['super_admin', 'admin_app', 'gestionnaire', 'membre', 'affilie', 'client', 'prospect'];
+const ROLES_ADMIN_APP = ['gestionnaire', 'membre', 'affilie', 'client', 'prospect']; // un admin_app ne nomme pas d'admins
+let ADMIN = null;
+
+function renderAdmin(isSuper, adminApps, apps) {
+  const card = document.getElementById('admin-card');
+  card.hidden = !(isSuper || adminApps.length);
+  if (card.hidden) return;
+  ADMIN = { isSuper, apps: isSuper ? apps.map((a) => a.code) : adminApps, names: Object.fromEntries(apps.map((a) => [a.code, a.nom])) };
+  document.getElementById('admin-scope').textContent = isSuper ? 'Toutes les applications' : ADMIN.apps.map((c) => ADMIN.names[c] || c).join(', ');
+  const appSel = document.getElementById('role-app');
+  appSel.innerHTML = (isSuper ? '<option value="*">Toutes (super admin)</option>' : '') +
+    ADMIN.apps.map((c) => `<option value="${esc(c)}">${esc(ADMIN.names[c] || c)}</option>`).join('');
+  const fillRoles = () => {
+    const list = appSel.value === '*' ? ['super_admin'] : (isSuper ? ROLES_SUPER.filter((r) => r !== 'super_admin') : ROLES_ADMIN_APP);
+    document.getElementById('role-role').innerHTML = list.map((r) => `<option value="${r}">${esc(ROLE_LABELS[r])}</option>`).join('');
+  };
+  appSel.onchange = fillRoles; fillRoles();
+  loadAdminRows();
+}
+
+let qTimer;
+document.getElementById('admin-q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(loadAdminRows, 300); });
+
+async function loadAdminRows() {
+  const tbody = document.getElementById('admin-rows');
+  const { data, error } = await sb.rpc('admin_utilisateurs', { p_recherche: document.getElementById('admin-q').value });
+  if (error) { tbody.innerHTML = `<tr><td colspan="3" class="muted">${esc(errText(error))}</td></tr>`; return; }
+  if (!data.length) { tbody.innerHTML = '<tr><td colspan="3" class="muted">Aucune personne trouvée.</td></tr>'; return; }
+  tbody.innerHTML = data.map((u) => {
+    const chips = (u.roles || []).map((r) => {
+      const canEdit = ADMIN.isSuper || (ADMIN.apps.includes(r.app) && ROLES_ADMIN_APP.includes(r.role));
+      const label = r.app === '*' ? ROLE_LABELS.super_admin : `${ADMIN.names[r.app] || r.app} · ${ROLE_LABELS[r.role] || r.role}`;
+      return `<span class="chip${r.app === '*' ? ' chip-super' : ''}">${esc(label)}${canEdit ? `<button title="Retirer" data-del="${esc(u.id)}|${esc(r.app)}">×</button>` : ''}</span>`;
+    }).join('') || '<span class="muted small">Aucun rôle</span>';
+    return `<tr><td><strong>${esc(u.nom || '—')}</strong><br><span class="muted small">${esc(u.email)}</span></td><td><div class="chips">${chips}</div></td><td class="muted small">${new Date(u.cree_le).toLocaleDateString('fr-FR')}</td></tr>`;
+  }).join('');
+  tbody.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+    const [uid, app] = b.dataset.del.split('|');
+    if (!window.confirm('Retirer ce rôle ?')) return;
+    const { error: e } = await sb.from('roles_apps').delete().eq('user_id', uid).eq('app', app);
+    if (e) return flash('error', errText(e));
+    flash('success', 'Rôle retiré.'); loadAdminRows();
+  }));
+}
+
+document.getElementById('f-role').addEventListener('submit', (e) => { e.preventDefault(); const f = e.target;
+  busy(f, async () => {
+    const email = f.email.value.trim().toLowerCase();
+    const { data: found, error } = await sb.rpc('admin_utilisateurs', { p_recherche: email });
+    const person = (found || []).find((u) => u.email.toLowerCase() === email);
+    if (error) return flash('error', errText(error));
+    if (!person) return flash('error', "Aucun compte avec cet e-mail : la personne doit d'abord s'inscrire sur le portail.");
+    const { error: e2 } = await sb.from('roles_apps').upsert({ user_id: person.id, app: f.app.value, role: f.role.value }, { onConflict: 'user_id,app' });
+    if (e2) return flash('error', errText(e2));
+    flash('success', `Rôle « ${ROLE_LABELS[f.role.value]} » attribué à ${email}.`);
+    f.email.value = ''; loadAdminRows();
+  });
+});
 
 if (CONFIG.supabaseUrl.includes('VOTRE-PROJET')) {
   show('login', { type: 'info', text: 'Configuration requise : renseignez supabaseUrl et supabaseKey dans le fichier.' });
