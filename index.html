@@ -30,9 +30,13 @@ input:focus{outline:none;border-color:var(--accent-line);box-shadow:0 0 0 3px va
 .flash-success{background:var(--green-bg);border-color:#a7f3d0;color:#065f46}.flash-error{background:var(--red-bg);border-color:#fecaca;color:#991b1b}.flash-info{background:var(--blue-bg);border-color:#bfdbfe;color:#1e3a8a}
 /* Écrans connexion / inscription */
 body.auth{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:radial-gradient(1200px 500px at 50% -10%,var(--accent-soft),transparent),var(--bg)}
-.auth-box{width:100%;max-width:400px;padding:32px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;gap:14px}
+.auth-box{width:100%;max-width:440px;padding:32px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;gap:14px}
 .auth-box h1{font-size:20px}.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:6px;font-size:16px}
 .auth-links{text-align:center;font-size:13px;color:var(--muted);margin:0}
+.row{display:flex;gap:8px}.row>*{min-width:0}
+.phone-row select{flex:0 0 46%}.phone-row input{flex:1}
+.field select{width:100%}
+.fieldset-title{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:4px 0 -4px}
 .ref-note{font-size:13px;padding:8px 12px;border-radius:8px;background:var(--accent-soft);color:var(--accent)}
 /* Écran portail */
 body.portal{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--accent-soft),var(--bg) 340px)}
@@ -101,6 +105,18 @@ tr:last-child td{border-bottom:0}
   <form id="f-signup" style="display:flex;flex-direction:column;gap:12px">
     <label class="field"><span class="field-label">Nom complet</span><input name="nom" autocomplete="name" required maxlength="120"></label>
     <label class="field"><span class="field-label">E-mail</span><input name="email" type="email" autocomplete="email" required></label>
+    <div class="field"><span class="field-label">Téléphone</span>
+      <div class="row phone-row">
+        <select name="indicatif" required aria-label="Indicatif du pays" data-countries="dial"></select>
+        <input name="telephone" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="470 12 34 56" title="Numéro sans l'indicatif (chiffres uniquement)">
+      </div>
+    </div>
+    <div class="fieldset-title">Adresse</div>
+    <label class="field"><span class="field-label">Rue et numéro</span><input name="rue" autocomplete="street-address" required maxlength="200"></label>
+    <div class="row">
+      <label class="field" style="flex:1"><span class="field-label">Ville</span><input name="ville" autocomplete="address-level2" required maxlength="100"></label>
+      <label class="field" style="flex:1"><span class="field-label">Pays</span><select name="pays" required autocomplete="country" data-countries="name"></select></label>
+    </div>
     <label class="field"><span class="field-label">Mot de passe (8 caractères min.)</span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
     <button class="btn btn-primary btn-block">Créer mon compte</button>
   </form>
@@ -184,10 +200,10 @@ const CONFIG = {
   supabaseKey: 'sb_publishable_5W8oLRBsgMpm3CmQo53n4g_gnlPqCuY', // clé publique (jamais la service_role)
   orgName: 'YMA',
   accent: '#4f46e5',
-  appParrainage: 'boutique',                   // app qui porte le lien de parrainage
+  appParrainage: 'mlm_demo1',                  // app qui porte le lien de parrainage (Boutique SUN)
   // Adresse et icône de chaque app (le code = colonne "code" de la table apps)
   apps: {
-    mlm_demo1:      { url: 'https://mlm-three-rho.vercel.app', icon: 'bag',   sso: true },
+    mlm_demo1:      { url: 'https://mlm-three-rho.vercel.app', icon: 'bag',   sso: true, slo: false }, // slo: false = pas encore dans la déconnexion unique
     association:    { url: 'https://asbl-zs3v.vercel.app',     icon: 'heart', sso: true },
     yma_city:       { url: '', icon: 'city' },
     elearning:      { url: '', icon: 'grad' },
@@ -229,6 +245,36 @@ document.title = `Portail · ${CONFIG.orgName}`;
 document.querySelectorAll('[data-org]').forEach((e) => e.textContent = CONFIG.orgName);
 document.querySelectorAll('[data-initials]').forEach((e) => e.textContent = initials(CONFIG.orgName) || 'P');
 
+/* ====================== PAYS ET INDICATIFS ======================
+   Code ISO du pays → indicatif téléphonique. Noms des pays : langue du navigateur (français par défaut). */
+const DIAL = 'AF93 AX358 AL355 DZ213 AS1684 AD376 AO244 AI1264 AQ672 AG1268 AR54 AM374 AW297 AU61 AT43 AZ994 BS1242 BH973 BD880 BB1246 BY375 BE32 BZ501 BJ229 BM1441 BT975 BO591 BQ599 BA387 BW267 BR55 IO246 VG1284 BN673 BG359 BF226 BI257 KH855 CM237 CA1 CV238 KY1345 CF236 TD235 CL56 CN86 CX61 CC61 CO57 KM269 CG242 CD243 CK682 CR506 CI225 HR385 CU53 CW599 CY357 CZ420 DK45 DJ253 DM1767 DO1809 EC593 EG20 SV503 GQ240 ER291 EE372 SZ268 ET251 FK500 FO298 FJ679 FI358 FR33 GF594 PF689 GA241 GM220 GE995 DE49 GH233 GI350 GR30 GL299 GD1473 GP590 GU1671 GT502 GG44 GN224 GW245 GY592 HT509 HN504 HK852 HU36 IS354 IN91 ID62 IR98 IQ964 IE353 IM44 IL972 IT39 JM1876 JP81 JE44 JO962 KZ7 KE254 KI686 XK383 KW965 KG996 LA856 LV371 LB961 LS266 LR231 LY218 LI423 LT370 LU352 MO853 MG261 MW265 MY60 MV960 ML223 MT356 MH692 MQ596 MR222 MU230 YT262 MX52 FM691 MD373 MC377 MN976 ME382 MS1664 MA212 MZ258 MM95 NA264 NR674 NP977 NL31 NC687 NZ64 NI505 NE227 NG234 NU683 NF672 KP850 MK389 MP1670 NO47 OM968 PK92 PW680 PS970 PA507 PG675 PY595 PE51 PH63 PN64 PL48 PT351 PR1787 QA974 RE262 RO40 RU7 RW250 BL590 SH290 KN1869 LC1758 MF590 PM508 VC1784 WS685 SM378 ST239 SA966 SN221 RS381 SC248 SL232 SG65 SX1721 SK421 SI386 SB677 SO252 ZA27 GS500 KR82 SS211 ES34 LK94 SD249 SR597 SJ47 SE46 CH41 SY963 TW886 TJ992 TZ255 TH66 TL670 TG228 TK690 TO676 TT1868 TN216 TR90 TM993 TC1649 TV688 UG256 UA380 AE971 GB44 US1 UY598 UZ998 VU678 VA39 VE58 VN84 VI1340 WF681 EH212 YE967 ZM260 ZW263'
+  .split(' ').map((x) => [x.slice(0, 2), x.slice(2)]);
+const regionNames = (() => { try { return new Intl.DisplayNames([navigator.language || 'fr', 'fr'], { type: 'region' }); } catch { return null; } })();
+const COUNTRIES = DIAL.map(([iso, dial]) => ({ iso, dial, name: regionNames?.of(iso) || iso }))
+  .sort((a, b) => a.name.localeCompare(b.name, navigator.language || 'fr'));
+// Pays proposé par défaut : celui de la langue du navigateur (fr-BE → Belgique), sinon France
+const defaultIso = (() => { const r = (navigator.language || '').split('-')[1]?.toUpperCase(); return DIAL.some(([i]) => i === r) ? r : 'FR'; })();
+document.querySelectorAll('select[data-countries]').forEach((sel) => {
+  const dial = sel.dataset.countries === 'dial';
+  sel.innerHTML = '<option value="">' + (dial ? 'Indicatif…' : 'Choisir…') + '</option>' +
+    COUNTRIES.map((c) => `<option value="${c.iso}">${esc(c.name)}${dial ? ` (+${c.dial})` : ''}</option>`).join('');
+  sel.value = defaultIso;
+});
+// Choisir le pays de l'adresse propose le même indicatif, tant que l'indicatif n'a pas été changé à la main
+{
+  const f = document.getElementById('f-signup');
+  let touched = false;
+  f.indicatif.addEventListener('change', () => { touched = true; });
+  f.pays.addEventListener('change', () => { if (!touched && f.pays.value) f.indicatif.value = f.pays.value; });
+}
+// Numéro au format international : +32470123456 (le 0 national est retiré, sauf Italie, Vatican, Saint-Marin)
+function phoneE164(iso, national) {
+  const dial = DIAL.find(([i]) => i === iso)?.[1];
+  let digits = String(national).replace(/\D/g, '');
+  if (!['IT', 'VA', 'SM'].includes(iso)) digits = digits.replace(/^0/, '');
+  return dial && digits.length >= 4 && digits.length <= 15 ? `+${dial}${digits}` : null;
+}
+
 const sb = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
 const params = new URLSearchParams(location.search);
 // Mémorise l'app et le code de parrainage reçus par le lien (?app=boutique&ref=ABC12345)
@@ -261,7 +307,7 @@ function sloQueue(q) {
   sessionStorageSafe('set', SLO_KEY, JSON.stringify(q));
 }
 async function startLogout() {
-  const urls = Object.values(CONFIG.apps).filter((a) => a.sso && a.url).map((a) => a.url.replace(/\/+$/, ''));
+  const urls = Object.values(CONFIG.apps).filter((a) => a.sso && a.url && a.slo !== false).map((a) => a.url.replace(/\/+$/, ''));
   sloQueue([...new Set(urls)]);
   await sb.auth.signOut();
   continueLogout();
@@ -311,10 +357,15 @@ document.getElementById('f-login').addEventListener('submit', (e) => { e.prevent
 document.getElementById('f-signup').addEventListener('submit', (e) => { e.preventDefault(); const f = e.target;
   busy(f, async () => {
     const app = sessionStorageSafe('get','app') || (sessionStorageSafe('get','ref') ? CONFIG.appParrainage : null);
+    const telephone = phoneE164(f.indicatif.value, f.telephone.value);
+    if (!telephone) return flash('error', 'Numéro de téléphone invalide : choisissez l\'indicatif et saisissez le numéro (4 à 15 chiffres).');
+    const rue = f.rue.value.trim(), ville = f.ville.value.trim(), pays = f.pays.value;
+    if (!rue || !ville || !pays) return flash('error', 'L\'adresse complète (rue, ville, pays) est obligatoire.');
     const { data, error } = await sb.auth.signUp({
       email: f.email.value.trim(), password: f.password.value,
       options: { emailRedirectTo: location.origin + location.pathname,
-                 data: { nom: f.nom.value.trim(), app, ref: sessionStorageSafe('get','ref') } },
+                 data: { nom: f.nom.value.trim(), app, ref: sessionStorageSafe('get','ref'),
+                         telephone, adresse_rue: rue, adresse_ville: ville, adresse_pays: pays } },
     });
     if (error) return flash('error', errText(error));
     if (data.session) return route();
