@@ -217,7 +217,7 @@ const CONFIG = {
   appParrainage: 'mlm_demo1',                  // app qui porte le lien de parrainage (Boutique SUN)
   // Adresse et icône de chaque app (le code = colonne "code" de la table apps)
   apps: {
-    mlm_demo1:      { url: 'https://mlm-three-rho.vercel.app', icon: 'bag',   sso: true, slo: false }, // slo: false = pas encore dans la déconnexion unique
+    mlm_demo1:      { url: 'https://mlm-three-rho.vercel.app', icon: 'bag',   sso: true, slo: false, sloPath: '/sso/deconnexion/' }, // slo: false = pas encore dans la déconnexion unique
     association:    { url: 'https://asbl-zs3v.vercel.app',     icon: 'heart', sso: true },
     yma_city:       { url: '', icon: 'city' },
     elearning:      { url: '', icon: 'grad' },
@@ -376,7 +376,9 @@ function sloQueue(q) {
   sessionStorageSafe('set', SLO_KEY, JSON.stringify(q));
 }
 async function startLogout() {
-  const urls = Object.values(CONFIG.apps).filter((a) => a.sso && a.url && a.slo !== false).map((a) => a.url.replace(/\/+$/, ''));
+  // Adresse de déconnexion de chaque app : /sso/deconnexion (Socius, Transcriptions), ou sloPath si l'app en a une autre
+  const urls = Object.values(CONFIG.apps).filter((a) => a.sso && a.url && a.slo !== false)
+    .map((a) => a.url.replace(/\/+$/, '') + (a.sloPath || '/sso/deconnexion'));
   sloQueue([...new Set(urls)]);
   await sb.auth.signOut();
   continueLogout();
@@ -387,7 +389,7 @@ async function continueLogout() {
   sloQueue(queue);
   if (next) {
     show('login', { type: 'info', text: t('msg.loggingOut') });
-    return location.replace(`${next}/sso/deconnexion/`);
+    return location.replace(next);
   }
   try { sessionStorage.removeItem(SLO_KEY); } catch { /* stockage indisponible */ }
   await sb.auth.signOut();
