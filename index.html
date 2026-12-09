@@ -272,7 +272,7 @@ async function continueLogout() {
   sloQueue(queue);
   if (next) {
     show('login', { type: 'info', text: 'Déconnexion des applications en cours…' });
-    return location.replace(`${next}/sso/deconnexion`);
+    return location.replace(`${next}/sso/deconnexion/`);
   }
   try { sessionStorage.removeItem(SLO_KEY); } catch { /* stockage indisponible */ }
   await sb.auth.signOut();
