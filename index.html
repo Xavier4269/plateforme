@@ -24,6 +24,8 @@ p{margin:0 0 .6em}.muted{color:var(--muted)}.small{font-size:12.5px}[hidden]{dis
 .btn-ghost{background:transparent;color:var(--text-2)}.btn-ghost:hover{background:#eef0f3}
 .btn-sm{height:30px;padding:0 10px;font-size:13px}.btn-block{width:100%}
 .field{display:flex;flex-direction:column;gap:5px}.field-label{font-size:13px;font-weight:550;color:var(--text-2)}
+.req::after{content:' *';color:var(--red)}.opt{font-weight:400;color:var(--muted)}
+.req-note{font-size:12px;color:var(--muted);margin:0}.req-note::before{content:'* ';color:var(--red)}
 input{width:100%;min-height:36px;padding:7px 11px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;font:inherit;color:var(--text)}
 input:focus{outline:none;border-color:var(--accent-line);box-shadow:0 0 0 3px var(--accent-soft)}
 .flash{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:var(--radius);border:1px solid;font-weight:500}
@@ -89,8 +91,8 @@ tr:last-child td{border-bottom:0}
   <p class="muted small" style="margin:0">Un seul identifiant pour toutes vos applications.</p>
   <div data-msg></div>
   <form id="f-login" class="stack" style="display:flex;flex-direction:column;gap:12px">
-    <label class="field"><span class="field-label">E-mail</span><input name="email" type="email" autocomplete="email" required></label>
-    <label class="field"><span class="field-label">Mot de passe</span><input name="password" type="password" autocomplete="current-password" required></label>
+    <label class="field"><span class="field-label req">E-mail</span><input name="email" type="email" autocomplete="email" required></label>
+    <label class="field"><span class="field-label req">Mot de passe</span><input name="password" type="password" autocomplete="current-password" required></label>
     <button class="btn btn-primary btn-block">Se connecter</button>
   </form>
   <p class="auth-links"><a href="#oubli">Mot de passe oublié ?</a> · <a href="#inscription">Créer un compte</a></p>
@@ -103,21 +105,26 @@ tr:last-child td{border-bottom:0}
   <div id="ref-note" class="ref-note" hidden></div>
   <div data-msg></div>
   <form id="f-signup" style="display:flex;flex-direction:column;gap:12px">
-    <label class="field"><span class="field-label">Nom complet</span><input name="nom" autocomplete="name" required maxlength="120"></label>
-    <label class="field"><span class="field-label">E-mail</span><input name="email" type="email" autocomplete="email" required></label>
-    <div class="field"><span class="field-label">Téléphone</span>
+    <p class="req-note">Champs obligatoires</p>
+    <div class="row">
+      <label class="field" style="flex:1"><span class="field-label req">Nom</span><input name="nom" autocomplete="family-name" required maxlength="60"></label>
+      <label class="field" style="flex:1"><span class="field-label req">Prénom</span><input name="prenom" autocomplete="given-name" required maxlength="60"></label>
+    </div>
+    <label class="field"><span class="field-label req">E-mail</span><input name="email" type="email" autocomplete="email" required></label>
+    <div class="field"><span class="field-label req">Téléphone</span>
       <div class="row phone-row">
         <select name="indicatif" required aria-label="Indicatif du pays" data-countries="dial"></select>
         <input name="telephone" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="470 12 34 56" title="Numéro sans l'indicatif (chiffres uniquement)">
       </div>
     </div>
     <div class="fieldset-title">Adresse</div>
-    <label class="field"><span class="field-label">Rue et numéro</span><input name="rue" autocomplete="street-address" required maxlength="200"></label>
+    <label class="field"><span class="field-label req">Rue et numéro</span><input name="rue" autocomplete="street-address" required maxlength="200"></label>
     <div class="row">
-      <label class="field" style="flex:1"><span class="field-label">Ville</span><input name="ville" autocomplete="address-level2" required maxlength="100"></label>
-      <label class="field" style="flex:1"><span class="field-label">Pays</span><select name="pays" required autocomplete="country" data-countries="name"></select></label>
+      <label class="field" style="flex:1"><span class="field-label req">Ville</span><input name="ville" autocomplete="address-level2" required maxlength="100"></label>
+      <label class="field" style="flex:1"><span class="field-label">État/Région <span class="opt">(facultatif)</span></span><input name="region" autocomplete="address-level1" maxlength="100"></label>
     </div>
-    <label class="field"><span class="field-label">Mot de passe (8 caractères min.)</span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+    <label class="field"><span class="field-label req">Pays</span><select name="pays" required autocomplete="country" data-countries="name"></select></label>
+    <label class="field"><span class="field-label req">Mot de passe (8 caractères min.)</span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
     <button class="btn btn-primary btn-block">Créer mon compte</button>
   </form>
   <p class="auth-links">Déjà inscrit ? <a href="#connexion">Se connecter</a></p>
@@ -129,7 +136,7 @@ tr:last-child td{border-bottom:0}
   <h1>Mot de passe oublié</h1>
   <div data-msg></div>
   <form id="f-forgot" style="display:flex;flex-direction:column;gap:12px">
-    <label class="field"><span class="field-label">E-mail</span><input name="email" type="email" required></label>
+    <label class="field"><span class="field-label req">E-mail</span><input name="email" type="email" required></label>
     <button class="btn btn-primary btn-block">Recevoir un lien</button>
   </form>
   <p class="auth-links"><a href="#connexion">Retour à la connexion</a></p>
@@ -140,7 +147,7 @@ tr:last-child td{border-bottom:0}
   <h1>Nouveau mot de passe</h1>
   <div data-msg></div>
   <form id="f-reset" style="display:flex;flex-direction:column;gap:12px">
-    <label class="field"><span class="field-label">Nouveau mot de passe</span><input name="password" type="password" minlength="8" required></label>
+    <label class="field"><span class="field-label req">Nouveau mot de passe</span><input name="password" type="password" minlength="8" required></label>
     <button class="btn btn-primary btn-block">Enregistrer</button>
   </form>
 </section>
@@ -177,9 +184,9 @@ tr:last-child td{border-bottom:0}
       <div class="card-head"><h2>Administration des rôles</h2><span class="badge badge-gray" id="admin-scope"></span></div>
       <div class="card-body" style="display:flex;flex-direction:column;gap:16px">
         <form id="f-role" class="toolbar">
-          <label class="field"><span class="field-label">E-mail de la personne</span><input name="email" type="email" required placeholder="personne@exemple.com"></label>
-          <label class="field" style="flex:0 1 200px"><span class="field-label">Application</span><select name="app" id="role-app"></select></label>
-          <label class="field" style="flex:0 1 200px"><span class="field-label">Rôle</span><select name="role" id="role-role"></select></label>
+          <label class="field"><span class="field-label req">E-mail de la personne</span><input name="email" type="email" required placeholder="personne@exemple.com"></label>
+          <label class="field" style="flex:0 1 200px"><span class="field-label req">Application</span><select name="app" id="role-app" required></select></label>
+          <label class="field" style="flex:0 1 200px"><span class="field-label req">Rôle</span><select name="role" id="role-role" required></select></label>
           <button class="btn btn-primary">Attribuer</button>
         </form>
         <p class="muted small" style="margin:-8px 0 0">La personne doit d'abord avoir créé son compte sur le portail.</p>
@@ -359,13 +366,16 @@ document.getElementById('f-signup').addEventListener('submit', (e) => { e.preven
     const app = sessionStorageSafe('get','app') || (sessionStorageSafe('get','ref') ? CONFIG.appParrainage : null);
     const telephone = phoneE164(f.indicatif.value, f.telephone.value);
     if (!telephone) return flash('error', 'Numéro de téléphone invalide : choisissez l\'indicatif et saisissez le numéro (4 à 15 chiffres).');
-    const rue = f.rue.value.trim(), ville = f.ville.value.trim(), pays = f.pays.value;
+    const nomFamille = f.nom.value.trim(), prenom = f.prenom.value.trim();
+    if (!nomFamille || !prenom) return flash('error', 'Le nom et le prénom sont obligatoires.');
+    const rue = f.rue.value.trim(), ville = f.ville.value.trim(), region = f.region.value.trim(), pays = f.pays.value;
     if (!rue || !ville || !pays) return flash('error', 'L\'adresse complète (rue, ville, pays) est obligatoire.');
     const { data, error } = await sb.auth.signUp({
       email: f.email.value.trim(), password: f.password.value,
       options: { emailRedirectTo: location.origin + location.pathname,
-                 data: { nom: f.nom.value.trim(), app, ref: sessionStorageSafe('get','ref'),
-                         telephone, adresse_rue: rue, adresse_ville: ville, adresse_pays: pays } },
+                 data: { nom: `${prenom} ${nomFamille}`, prenom, nom_famille: nomFamille,
+                         app, ref: sessionStorageSafe('get','ref'), telephone,
+                         adresse_rue: rue, adresse_ville: ville, adresse_region: region || null, adresse_pays: pays } },
     });
     if (error) return flash('error', errText(error));
     if (data.session) return route();
