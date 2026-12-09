@@ -1,2 +1,1 @@
 # plateforme
-lié au portail
