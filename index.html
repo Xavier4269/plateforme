@@ -251,14 +251,40 @@ const FR_ERR = { 'Invalid login credentials':'E-mail ou mot de passe incorrect.'
 const errText = (e) => FR_ERR[e?.message] || e?.message || 'Une erreur est survenue.';
 async function busy(form, fn) { const b = form.querySelector('button'); b.disabled = true; try { await fn(); } finally { b.disabled = false; } }
 
-async function route() {
-  // Déconnexion demandée par une app (?deconnexion=1) : on ferme aussi la session du portail
-  if (params.has('deconnexion')) {
-    params.delete('deconnexion');
-    history.replaceState(null, '', location.pathname + (params.toString() ? `?${params}` : ''));
-    await sb.auth.signOut();
-    return show('login', { type: 'success', text: 'Vous êtes déconnecté.' });
+/* ====================== DÉCONNEXION UNIQUE ======================
+   Se déconnecter (du portail ou d'une app) ferme la session du portail puis passe par
+   chaque app branchée (adresse /sso/deconnexion), qui ferme sa session et renvoie ici (?slo=1).
+   Chaque app ne renvoie jamais que vers le portail : pas de redirection ouverte. */
+const SLO_KEY = 'portail_slo';
+function sloQueue(q) {
+  if (q === undefined) { try { return JSON.parse(sessionStorageSafe('get', SLO_KEY) || '[]'); } catch { return []; } }
+  sessionStorageSafe('set', SLO_KEY, JSON.stringify(q));
+}
+async function startLogout() {
+  const urls = Object.values(CONFIG.apps).filter((a) => a.sso && a.url).map((a) => a.url.replace(/\/+$/, ''));
+  sloQueue([...new Set(urls)]);
+  await sb.auth.signOut();
+  continueLogout();
+}
+async function continueLogout() {
+  const queue = sloQueue();
+  const next = queue.shift();
+  sloQueue(queue);
+  if (next) {
+    show('login', { type: 'info', text: 'Déconnexion des applications en cours…' });
+    return location.replace(`${next}/sso/deconnexion`);
   }
+  try { sessionStorage.removeItem(SLO_KEY); } catch { /* stockage indisponible */ }
+  await sb.auth.signOut();
+  history.replaceState(null, '', location.pathname);
+  show('login', { type: 'success', text: 'Vous êtes déconnecté du portail et de toutes les applications.' });
+}
+
+async function route() {
+  // Retour d'une app pendant la déconnexion unique : on passe à l'app suivante
+  if (params.has('slo')) { params.delete('slo'); return continueLogout(); }
+  // Déconnexion demandée par une app (?deconnexion=1) : on déconnecte le portail et toutes les apps
+  if (params.has('deconnexion')) { params.delete('deconnexion'); return startLogout(); }
   const { data: { session } } = await sb.auth.getSession();
   const h = location.hash;
   if (h.includes('type=recovery')) return show('reset');
@@ -311,7 +337,7 @@ document.getElementById('f-reset').addEventListener('submit', (e) => { e.prevent
   });
 });
 
-document.getElementById('logout').addEventListener('click', async () => { await sb.auth.signOut(); location.hash = '#connexion'; route(); });
+document.getElementById('logout').addEventListener('click', (e) => { e.currentTarget.disabled = true; startLogout(); });
 
 async function renderPortal(user) {
   show('portal');
