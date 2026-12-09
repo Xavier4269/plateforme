@@ -483,14 +483,17 @@ async function renderPortal(user) {
   // Affiche la cause exacte si une lecture échoue (droits, table absente…)
   const errs = [['profils', rP.error], ['roles_apps', rR.error], ['apps', rA.error]].filter(([, e]) => e);
   if (errs.length) setTimeout(() => flash('error', t('err.read') + ' — ' + errs.map(([t, e]) => `${t} : ${e.message}`).join(' | ')), 0);
-  const nom = profil?.nom || user.email;
+  // Nom affiché : « Prénom Nom » (profil), sinon nom complet, sinon données d'inscription, sinon e-mail
+  const meta = user.user_metadata || {};
+  const nom = [profil?.prenom, profil?.nom_famille].filter(Boolean).join(' ').trim()
+    || profil?.nom || [meta.prenom, meta.nom_famille].filter(Boolean).join(' ').trim() || meta.nom || user.email;
   const isSuper = (roles||[]).some((r) => r.app === '*' && r.role === 'super_admin');
   const roleOf = Object.fromEntries((roles||[]).filter((r) => r.app !== '*').map((r) => [r.app, r.role]));
 
   document.getElementById('me-av').textContent = initials(nom);
   document.getElementById('me-name').textContent = nom;
   document.getElementById('me-role').textContent = isSuper ? roleLabel('super_admin') : (profil?.email || '');
-  document.getElementById('hello').textContent = t('portal.hello', { name: nom.split(' ')[0] });
+  document.getElementById('hello').textContent = t('portal.hello', { name: nom });
 
   // Même liste, même ordre, au centre (cartes) et à gauche (menu)
   const items = (apps||[]).map((a) => {
