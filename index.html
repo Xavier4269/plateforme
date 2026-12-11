@@ -376,11 +376,26 @@ function sloQueue(q) {
   if (q === undefined) { try { return JSON.parse(sessionStorageSafe('get', SLO_KEY) || '[]'); } catch { return []; } }
   sessionStorageSafe('set', SLO_KEY, JSON.stringify(q));
 }
-async function startLogout() {
+const SLO_WIN = 'portail_slo';
+async function startLogout({ popup = false } = {}) {
   // Adresse de déconnexion de chaque app : /sso/deconnexion, ou sloPath si l'app en a une autre
-  const urls = Object.values(CONFIG.apps).filter((a) => a.sso && a.url && a.slo !== false)
-    .map((a) => a.url.replace(/\/+$/, '') + (a.sloPath || '/sso/deconnexion'));
-  sloQueue([...new Set(urls)]);
+  const urls = [...new Set(Object.values(CONFIG.apps).filter((a) => a.sso && a.url && a.slo !== false)
+    .map((a) => a.url.replace(/\/+$/, '') + (a.sloPath || '/sso/deconnexion')))];
+  sloQueue(urls);
+  // Clic sur « Déconnexion » : les apps sont déconnectées dans une petite fenêtre à part,
+  // et cette page-ci reste sur la connexion du portail (jamais sur une app).
+  if (popup && urls.length) {
+    const w = window.open(location.pathname + '?slo=1', SLO_WIN, 'width=480,height=360');
+    if (w) {
+      try { sessionStorage.removeItem(SLO_KEY); } catch { /* stockage indisponible */ }
+      await sb.auth.signOut();
+      history.replaceState(null, '', location.pathname);
+      show('login', { type: 'success', text: t('msg.loggedOut') });
+      setTimeout(() => { try { w.close(); } catch { /* déjà fermée */ } }, 20000); // sécurité si une app ne revient pas
+      return;
+    }
+  }
+  // Fenêtre bloquée, ou déconnexion demandée par une app : passage app par app, retour ici à la fin
   await sb.auth.signOut();
   continueLogout();
 }
@@ -394,6 +409,7 @@ async function continueLogout() {
   }
   try { sessionStorage.removeItem(SLO_KEY); } catch { /* stockage indisponible */ }
   await sb.auth.signOut();
+  if (window.name === SLO_WIN && window.opener) return window.close(); // fin du tour dans la petite fenêtre
   history.replaceState(null, '', location.pathname);
   show('login', { type: 'success', text: t('msg.loggedOut') });
 }
@@ -467,7 +483,7 @@ document.getElementById('f-reset').addEventListener('submit', (e) => { e.prevent
   });
 });
 
-document.getElementById('logout').addEventListener('click', (e) => { e.currentTarget.disabled = true; startLogout(); });
+document.getElementById('logout').addEventListener('click', (e) => { e.currentTarget.disabled = true; startLogout({ popup: true }); });
 
 async function renderPortal(user) {
   CURRENT_USER = user;
