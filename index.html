@@ -354,6 +354,37 @@ if (params.get('ref')) sessionStorageSafe('set', 'ref', params.get('ref').toUppe
 if (params.get('app')) sessionStorageSafe('set', 'app', params.get('app').slice(0, 40));
 function sessionStorageSafe(op, k, v) { try { return op === 'set' ? sessionStorage.setItem(k, v) : sessionStorage.getItem(k); } catch { return null; } }
 
+// Adresse d'ouverture d'une app avec connexion automatique : le jeton passe dans le fragment #
+// (jamais envoyé aux serveurs). Il est renouvelé s'il expire bientôt.
+async function ssoUrl(code) {
+  const cfg = CONFIG.apps[code];
+  if (!cfg?.sso || !cfg.url) return null;
+  let { data: { session } } = await sb.auth.getSession();
+  if (session && (!session.expires_at || session.expires_at * 1000 - Date.now() < 120000)) {
+    const r = await sb.auth.refreshSession();
+    session = r.data?.session || null;
+  }
+  if (!session) return null;
+  return `${cfg.url.replace(/\/+$/, '')}/sso#access_token=${encodeURIComponent(session.access_token)}&lang=${LANG}`;
+}
+// Une app sans jeton renvoie ici avec ?ouvrir=<code> : on la rouvre avec un jeton neuf
+// (tout de suite si la session est ouverte, sinon juste après la connexion).
+const OPEN_KEY = 'portail_ouvrir';
+if (params.get('ouvrir')) {
+  sessionStorageSafe('set', OPEN_KEY, params.get('ouvrir').slice(0, 40));
+  params.delete('ouvrir');
+  history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash);
+}
+async function openPending() {
+  const code = sessionStorageSafe('get', OPEN_KEY);
+  if (!code) return false;
+  try { sessionStorage.removeItem(OPEN_KEY); } catch { /* stockage indisponible */ }
+  const url = await ssoUrl(code);
+  if (!url) return false;
+  location.replace(url);
+  return true;
+}
+
 const views = ['login','signup','forgot','reset','portal'];
 function show(v, msg) {
   views.forEach((x) => document.getElementById('v-' + x).hidden = x !== v);
@@ -430,7 +461,7 @@ async function route() {
   const { data: { session } } = await sb.auth.getSession();
   const h = location.hash;
   if (h.includes('type=recovery')) return show('reset');
-  if (session) return renderPortal(session.user);
+  if (session) { if (await openPending()) return; return renderPortal(session.user); }
   if (h === '#inscription' || (sessionStorageSafe('get','ref') && h !== '#connexion' && h !== '#oubli')) {
     updateRefNote();
     return show('signup');
@@ -541,17 +572,7 @@ async function renderPortal(user) {
   }).join('') || `<p class="muted small" style="padding:0 10px">${esc(t('apps.noneShort'))}</p>`;
   document.getElementById('apps').innerHTML = list || `<p class="muted">${esc(t('apps.none'))}</p>`;
 
-  // Ouverture avec connexion automatique : le jeton passe dans le fragment # (jamais envoyé aux serveurs).
-  // Le jeton est renouvelé s'il expire bientôt, et le clic molette / Ctrl+clic reçoit aussi le jeton.
-  async function ssoUrl(code) {
-    let { data: { session } } = await sb.auth.getSession();
-    if (session && (!session.expires_at || session.expires_at * 1000 - Date.now() < 120000)) {
-      const r = await sb.auth.refreshSession();
-      session = r.data?.session || null;
-    }
-    if (!session) return null;
-    return `${CONFIG.apps[code].url.replace(/\/+$/, '')}/sso#access_token=${encodeURIComponent(session.access_token)}&lang=${LANG}`;
-  }
+  // Ouverture avec connexion automatique (ssoUrl plus haut) ; le clic molette / Ctrl+clic reçoit aussi le jeton.
   const openSso = async (e, a, newTab) => {
     e.preventDefault();
     const w = newTab ? window.open('about:blank', '_blank') : null;
