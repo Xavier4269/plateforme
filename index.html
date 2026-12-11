@@ -377,7 +377,7 @@ function sloQueue(q) {
   sessionStorageSafe('set', SLO_KEY, JSON.stringify(q));
 }
 async function startLogout() {
-  // Adresse de déconnexion de chaque app : /sso/deconnexion (Socius, Transcriptions), ou sloPath si l'app en a une autre
+  // Adresse de déconnexion de chaque app : /sso/deconnexion, ou sloPath si l'app en a une autre
   const urls = Object.values(CONFIG.apps).filter((a) => a.sso && a.url && a.slo !== false)
     .map((a) => a.url.replace(/\/+$/, '') + (a.sloPath || '/sso/deconnexion'));
   sloQueue([...new Set(urls)]);
