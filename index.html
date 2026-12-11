@@ -525,27 +525,44 @@ async function renderPortal(user) {
     return null; // app réservée : invisible pour ceux qui n'y ont pas accès
   }).filter(Boolean);
   const sso = (it) => (it.cfg.sso ? ` data-sso="${esc(it.a.code)}"` : '');
+  // Adresse du lien : /sso pour les apps branchées (le jeton est ajouté au clic)
+  const href = (it) => (it.cfg.sso ? it.cfg.url.replace(/\/+$/, '') + '/sso' : it.cfg.url);
   const list = items.map((it) => {
     const head = `<span class="app-ico">${icon(it.cfg.icon)}</span><h2>${esc(appName(it.a))}</h2>`;
-    if (it.state === 'open') return `<a class="app-card" href="${esc(it.cfg.url)}"${sso(it)}>${head}<span class="badge">${esc(roleLabel(it.role))}</span></a>`;
+    if (it.state === 'open') return `<a class="app-card" href="${esc(href(it))}"${sso(it)}>${head}<span class="badge">${esc(roleLabel(it.role))}</span></a>`;
     if (it.state === 'soon') return `<div class="app-card locked">${head}<span class="badge badge-gray">${esc(t('state.soon'))}</span></div>`;
     return `<div class="app-card locked">${head}<button class="btn btn-secondary btn-sm" data-join="${esc(it.a.code)}">${esc(t('state.join'))}</button></div>`;
   }).join('');
   document.getElementById('side-apps').innerHTML = items.map((it) => {
     const inner = `${icon(it.cfg.icon)}<span>${esc(appName(it.a))}</span>`;
-    if (it.state === 'open') return `<a class="side-link" href="${esc(it.cfg.url)}"${sso(it)}>${inner}</a>`;
+    if (it.state === 'open') return `<a class="side-link" href="${esc(href(it))}"${sso(it)}>${inner}</a>`;
     if (it.state === 'soon') return `<span class="side-link locked">${inner}<small>${esc(t('state.soon'))}</small></span>`;
     return `<button class="side-link locked" data-join="${esc(it.a.code)}">${inner}<small>${esc(t('state.join'))}</small></button>`;
   }).join('') || `<p class="muted small" style="padding:0 10px">${esc(t('apps.noneShort'))}</p>`;
   document.getElementById('apps').innerHTML = list || `<p class="muted">${esc(t('apps.none'))}</p>`;
 
-  // Ouverture avec connexion automatique : le jeton passe dans le fragment # (jamais envoyé aux serveurs)
-  document.querySelectorAll('a[data-sso]').forEach((a) => a.addEventListener('click', async (e) => {
+  // Ouverture avec connexion automatique : le jeton passe dans le fragment # (jamais envoyé aux serveurs).
+  // Le jeton est renouvelé s'il expire bientôt, et le clic molette / Ctrl+clic reçoit aussi le jeton.
+  async function ssoUrl(code) {
+    let { data: { session } } = await sb.auth.getSession();
+    if (session && (!session.expires_at || session.expires_at * 1000 - Date.now() < 120000)) {
+      const r = await sb.auth.refreshSession();
+      session = r.data?.session || null;
+    }
+    if (!session) return null;
+    return `${CONFIG.apps[code].url.replace(/\/+$/, '')}/sso#access_token=${encodeURIComponent(session.access_token)}&lang=${LANG}`;
+  }
+  const openSso = async (e, a, newTab) => {
     e.preventDefault();
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session) return route();
-    location.href = `${CONFIG.apps[a.dataset.sso].url.replace(/\/+$/, '')}/sso#access_token=${encodeURIComponent(session.access_token)}&lang=${LANG}`;
-  }));
+    const w = newTab ? window.open('about:blank', '_blank') : null;
+    const url = await ssoUrl(a.dataset.sso);
+    if (!url) { if (w) w.close(); return route(); }
+    if (w) w.location.href = url; else location.href = url;
+  };
+  document.querySelectorAll('a[data-sso]').forEach((a) => {
+    a.addEventListener('click', (e) => openSso(e, a, e.ctrlKey || e.metaKey || e.shiftKey));
+    a.addEventListener('auxclick', (e) => { if (e.button === 1) openSso(e, a, true); });
+  });
 
   document.querySelectorAll('[data-join]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
