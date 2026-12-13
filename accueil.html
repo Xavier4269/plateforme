@@ -158,7 +158,6 @@ h1{margin:0 0 22px;font:600 76px/1.02 var(--display);letter-spacing:-.045em}
 .sep{width:1px;height:28px;background:var(--line-2)}
 .secure{display:flex;align-items:center;gap:8px}
 .secure .icon{width:18px;height:18px;color:var(--green)}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
 
 /* ---------- Visuel orbital (positions en % d'un carré de 640 px) ---------- */
 .orbit{position:relative;width:min(640px,100%);aspect-ratio:1;margin-left:auto}
@@ -188,11 +187,6 @@ h1{margin:0 0 22px;font:600 76px/1.02 var(--display);letter-spacing:-.045em}
 .chip i .icon{width:16px;height:16px}
 .chip small{display:block;font-weight:400;font-size:11px;color:var(--muted);line-height:1.2}
 
-.session{position:absolute;left:-.94%;top:81.25%;width:248px;padding:14px 16px;border-radius:16px;background:var(--chip-bg);border:1px solid var(--line-2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:var(--shadow-float);font-size:12.5px}
-.session .t{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;color:var(--ink)}
-.session .s{margin-top:2px;color:var(--muted)}
-.bars{display:flex;align-items:flex-end;gap:5px;height:38px;margin-top:10px}
-.bars span{width:9px;height:var(--h);border-radius:3px;background:linear-gradient(to top,#6366f1,#22d3ee);transform-origin:bottom;animation:grow .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d)}
 
 /* Couleurs des icônes */
 .g-indigo{background:linear-gradient(135deg,#6366f1,#4338ca)}
@@ -208,7 +202,6 @@ h1{margin:0 0 22px;font:600 76px/1.02 var(--display);letter-spacing:-.045em}
 @keyframes spin-arc{from{transform:translate(-50%,-50%) rotate(30deg)}to{transform:translate(-50%,-50%) rotate(390deg)}}
 @keyframes float{from{transform:translate(-50%,-50%)}to{transform:translate(-50%,calc(-50% - 6px))}}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
-@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .hero-text>*{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
 .hero-text>:nth-child(2){animation-delay:.08s}
@@ -252,7 +245,6 @@ h1{margin:0 0 22px;font:600 76px/1.02 var(--display);letter-spacing:-.045em}
   .orbit-visual{position:relative;inset:auto;width:min(100%,380px);aspect-ratio:1;margin:0 auto}
   .chips{position:static;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
   .chip{position:static;transform:none;animation:none;white-space:normal}
-  .session{position:static;width:auto;margin-top:12px}
 }
 @media (max-width:480px){
   /* Sur téléphone, « Créer un compte » reste dans le menu et dans le grand bouton du haut de page */
@@ -399,14 +391,6 @@ h1{margin:0 0 22px;font:600 76px/1.02 var(--display);letter-spacing:-.045em}
               <span>Formations<small>E-learning</small></span>
             </li>
           </ul>
-
-          <div class="session">
-            <div class="t"><span class="dot" aria-hidden="true"></span>Session unique active</div>
-            <div class="s">Ouverte sur plusieurs applications</div>
-            <div class="bars" aria-hidden="true">
-              <span style="--h:40%;--d:.5s"></span><span style="--h:62%;--d:.56s"></span><span style="--h:48%;--d:.62s"></span><span style="--h:80%;--d:.68s"></span><span style="--h:66%;--d:.74s"></span><span style="--h:100%;--d:.8s"></span><span style="--h:74%;--d:.86s"></span>
-            </div>
-          </div>
         </div>
       </div>
     </section>
