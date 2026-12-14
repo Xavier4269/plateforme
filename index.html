@@ -720,18 +720,20 @@ const CONFIG = {
   appParrainage: 'mlm_demo1',                  // app qui porte le lien de parrainage (Boutique SUN)
   // Adresse, icône et couleur de chaque app (le code = colonne "code" de la table apps).
   // Couleurs : indigo, pink, cyan, violet, amber, green, blue. Le sous-titre de chaque carte vient du dictionnaire (cat.<code>).
+  // sso: true = connexion unique ; ces apps sont aussi déconnectées avec le portail (adresse /sso/deconnexion-portail),
+  // sauf slo: false (app pas encore prête pour la déconnexion unique).
   apps: {
-    mlm_demo1:      { url: 'https://mlm-three-rho.vercel.app', icon: 'bag', color: 'indigo', sso: true, slo: false, sloPath: '/sso/deconnexion/' }, // slo: false = pas encore dans la déconnexion unique
-    association:    { url: 'https://asbl-zs3v.vercel.app',     icon: 'heart', color: 'pink', sso: true, slo: true, sloPath: '/sso/deconnexion/' },
-    yma_city:       { url: 'https://actionnariat-kappa.vercel.app', icon: 'city', color: 'cyan', sso: true, slo: true, sloPath: '/sso/deconnexion/' },
-    communaute:     { url: 'https://communaute-ten.vercel.app', icon: 'users', color: 'violet', sso: true, slo: true, sloPath: '/sso/deconnexion/' },
-    gestion_construction: { url: 'https://gestion-construction-nine.vercel.app', icon: 'build', color: 'amber', sso: true, slo: true, sloPath: '/sso/deconnexion/' },
+    mlm_demo1:      { url: 'https://mlm-three-rho.vercel.app', icon: 'bag', color: 'indigo', sso: true, slo: false },
+    association:    { url: 'https://asbl-zs3v.vercel.app',     icon: 'heart', color: 'pink', sso: true },
+    yma_city:       { url: 'https://actionnariat-kappa.vercel.app', icon: 'city', color: 'cyan', sso: true },
+    communaute:     { url: 'https://communaute-ten.vercel.app', icon: 'users', color: 'violet', sso: true },
+    gestion_construction: { url: 'https://gestion-construction-nine.vercel.app', icon: 'build', color: 'amber', sso: true },
     elearning:      { url: '', icon: 'grad', color: 'green' },
     emailing:       { url: '', icon: 'mail', color: 'pink' },
     replay:         { url: '', icon: 'play', color: 'violet' },
     webinaires:     { url: '', icon: 'video', color: 'cyan' },
-    transcriptions: { url: 'https://lecturedocssansouvrir-seven.vercel.app', icon: 'text', color: 'green', sso: true, sloPath: '/sso/deconnexion/' },
-    service_clients:{ url: 'https://service-client-delta.vercel.app', icon: 'chat', color: 'blue', sso: true, sloPath: '/sso/deconnexion/' },
+    transcriptions: { url: 'https://lecturedocssansouvrir-seven.vercel.app', icon: 'text', color: 'green', sso: true },
+    service_clients:{ url: 'https://service-client-delta.vercel.app', icon: 'chat', color: 'blue', sso: true },
     production:     { url: '', icon: 'factory', color: 'amber' },
     logistique:     { url: '', icon: 'truck', color: 'blue' },
     rh:             { url: '', icon: 'idcard', color: 'indigo' },
@@ -993,52 +995,38 @@ async function busy(form, fn) { const b = form.querySelector('button:not([type="
 const note = (el, type, text) => { if (el) el.innerHTML = text ? `<div class="flash flash-${type}">${esc(text)}</div>` : ''; };
 
 /* ====================== DÉCONNEXION UNIQUE ======================
-   Se déconnecter (du portail ou d'une app) ferme la session du portail puis passe par
-   chaque app branchée (adresse /sso/deconnexion), qui ferme sa session et renvoie ici (?slo=1).
-   Chaque app ne renvoie jamais que vers le portail : pas de redirection ouverte. */
-const SLO_KEY = 'portail_slo';
-function sloQueue(q) {
-  if (q === undefined) { try { return JSON.parse(sessionStorageSafe('get', SLO_KEY) || '[]'); } catch { return []; } }
-  sessionStorageSafe('set', SLO_KEY, JSON.stringify(q));
-}
-const SLO_WIN = 'portail_slo';
-const SLO_MSG_KEY = 'portail_slo_msg'; // message affiché à la fin du tour (ex. « compte supprimé »)
-async function startLogout({ popup = false, doneKey = 'msg.loggedOut' } = {}) {
-  // Adresse de déconnexion de chaque app : /sso/deconnexion, ou sloPath si l'app en a une autre
+   Se déconnecter (bouton du portail, ou bouton d'une app qui renvoie ici avec ?deconnexion=1) ferme d'abord,
+   en arrière-plan, la session de chaque app branchée : le portail envoie à son adresse /sso/deconnexion-portail
+   le jeton de sa propre session ; l'app le fait vérifier par Supabase puis ferme toutes les sessions de ce compte.
+   Pas de deuxième fenêtre ni de passage d'une app à l'autre : la page ne bouge pas.
+   La session du portail n'est fermée qu'ensuite (après, son jeton ne serait plus reconnu par les apps). */
+const SLO_PATH = '/sso/deconnexion-portail';
+async function logoutApps() {
+  let token = '';
+  try { token = (await sb.auth.getSession()).data.session?.access_token || ''; } catch { /* pas de session */ }
+  if (!token) return; // pas connecté au portail : rien à transmettre aux apps
   const urls = [...new Set(Object.values(CONFIG.apps).filter((a) => a.sso && a.url && a.slo !== false)
-    .map((a) => a.url.replace(/\/+$/, '') + (a.sloPath || '/sso/deconnexion')))];
-  sloQueue(urls);
-  // Clic sur « Déconnexion » : les apps sont déconnectées dans une petite fenêtre à part,
-  // et cette page-ci reste sur la connexion du portail (jamais sur une app).
-  if (popup && urls.length) {
-    const w = window.open(location.pathname + '?slo=1', SLO_WIN, 'width=480,height=360');
-    if (w) {
-      try { sessionStorage.removeItem(SLO_KEY); } catch { /* stockage indisponible */ }
-      await sb.auth.signOut();
-      history.replaceState(null, '', location.pathname);
-      show('login', { type: 'success', text: t(doneKey) });
-      setTimeout(() => { try { w.close(); } catch { /* déjà fermée */ } }, 20000); // sécurité si une app ne revient pas
-      return;
-    }
-  }
-  // Fenêtre bloquée, ou déconnexion demandée par une app : passage app par app, retour ici à la fin
-  sessionStorageSafe('set', SLO_MSG_KEY, doneKey);
-  await sb.auth.signOut();
-  continueLogout();
+    .map((a) => a.url.replace(/\/+$/, '') + SLO_PATH))];
+  // Envoi « simple » (formulaire, sans cookie) : aucune autorisation préalable n'est demandée au navigateur.
+  // Réponse illisible depuis le portail (autre origine) : seule compte la fin de l'appel.
+  await Promise.allSettled(urls.map((url) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000); // une app lente ou hors ligne ne bloque pas la déconnexion
+    return fetch(url, { method: 'POST', mode: 'no-cors', credentials: 'omit', cache: 'no-store', keepalive: true,
+      signal: ctrl.signal, body: new URLSearchParams({ access_token: token }) })
+      .finally(() => clearTimeout(timer));
+  }));
 }
-async function continueLogout() {
-  const queue = sloQueue();
-  const next = queue.shift();
-  sloQueue(queue);
-  if (next) {
-    show('login', { type: 'info', text: t('msg.loggingOut') });
-    return location.replace(next);
-  }
-  const doneKey = I18N.fr[sessionStorageSafe('get', SLO_MSG_KEY)] ? sessionStorageSafe('get', SLO_MSG_KEY) : 'msg.loggedOut';
-  try { sessionStorage.removeItem(SLO_KEY); sessionStorage.removeItem(SLO_MSG_KEY); } catch { /* stockage indisponible */ }
-  await sb.auth.signOut();
-  if (window.name === SLO_WIN && window.opener) return window.close(); // fin du tour dans la petite fenêtre
+let loggingOut = false;
+async function startLogout({ doneKey = 'msg.loggedOut' } = {}) {
+  if (loggingOut) return;
+  loggingOut = true;
   history.replaceState(null, '', location.pathname);
+  show('login', { type: 'info', text: t('msg.loggingOut') });
+  await logoutApps();
+  try { await sb.auth.signOut(); } catch { /* session déjà fermée */ }
+  loggingOut = false;
+  document.getElementById('logout').disabled = false;
   show('login', { type: 'success', text: t(doneKey) });
 }
 
@@ -1049,10 +1037,9 @@ function updateRefNote() {
 }
 
 async function route() {
-  // Retour d'une app pendant la déconnexion unique : on passe à l'app suivante
-  if (params.has('slo')) { params.delete('slo'); return continueLogout(); }
   // Déconnexion demandée par une app (?deconnexion=1) : on déconnecte le portail et toutes les apps
-  if (params.has('deconnexion')) { params.delete('deconnexion'); return startLogout(); }
+  // (?slo=1 : ancien nom, encore envoyé par les apps pas encore mises à jour)
+  if (params.has('deconnexion') || params.has('slo')) { params.delete('deconnexion'); params.delete('slo'); return startLogout(); }
   const { data: { session } } = await sb.auth.getSession();
   const h = location.hash;
   if (h.includes('type=recovery')) return show('reset');
@@ -1108,7 +1095,7 @@ document.getElementById('f-reset').addEventListener('submit', (e) => { e.prevent
   });
 });
 
-document.getElementById('logout').addEventListener('click', (e) => { e.currentTarget.disabled = true; startLogout({ popup: true }); });
+document.getElementById('logout').addEventListener('click', (e) => { e.currentTarget.disabled = true; startLogout(); });
 
 async function renderPortal(user) {
   CURRENT_USER = user;
@@ -1487,7 +1474,8 @@ document.getElementById('dir-export').addEventListener('click', () => {
 
 /* ====================== SUPPRESSION DU COMPTE ======================
    Confirmation obligatoire (case à cocher puis bouton), puis la fonction Supabase supprimer_mon_compte efface
-   le compte, le profil, les rôles et les coordonnées. La personne est ensuite déconnectée de toutes les apps. */
+   le compte, le profil, les rôles et les coordonnées. Les apps sont déconnectées juste avant (en arrière-plan,
+   comme pour « Déconnexion ») : une fois le compte supprimé, le jeton du portail ne serait plus reconnu. */
 const dlgDel = document.getElementById('dlg-del'), fDel = document.getElementById('f-del'), delConfirm = document.getElementById('del-confirm');
 document.getElementById('del-open').addEventListener('click', () => {
   fDel.reset(); delConfirm.disabled = true; note(fDel.querySelector('[data-note]'), null);
@@ -1497,12 +1485,14 @@ fDel.ok.addEventListener('change', () => { delConfirm.disabled = !fDel.ok.checke
 fDel.addEventListener('submit', (e) => { e.preventDefault();
   if (!fDel.ok.checked) return;
   busy(fDel, async () => {
+    await logoutApps();
     const { error } = await sb.rpc('supprimer_mon_compte');
     if (error) return note(fDel.querySelector('[data-note]'), 'error', errText(error));
     dlgDel.close();
     CURRENT_USER = null;
     try { await sb.auth.signOut({ scope: 'local' }); } catch { /* session déjà invalide */ }
-    startLogout({ popup: true, doneKey: 'del.done' });
+    history.replaceState(null, '', location.pathname);
+    show('login', { type: 'success', text: t('del.done') });
   });
 });
 
