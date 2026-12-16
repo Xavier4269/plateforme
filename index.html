@@ -726,7 +726,7 @@ const CONFIG = {
   // sso: true = connexion unique ; ces apps sont aussi déconnectées avec le portail (adresse /sso/deconnexion-portail),
   // sauf slo: false (app pas encore prête pour la déconnexion unique).
   apps: {
-    boutique:       { url: 'https://mlm-sans-crown-demo.vercel.app', icon: 'bag', color: 'indigo', sso: true },
+    boutique:       { url: 'https://mlm-sans-crown-demo.vercel.app', icon: 'bag', color: 'indigo', sso: true, newTab: true },
     association:    { url: 'https://asbl-zs3v.vercel.app',     icon: 'heart', color: 'pink', sso: true },
     yma_city:       { url: 'https://actionnariat-kappa.vercel.app', icon: 'city', color: 'cyan', sso: true },
     communaute:     { url: 'https://communaute-ten.vercel.app', icon: 'users', color: 'violet', sso: true },
@@ -1154,7 +1154,7 @@ async function renderPortal(user) {
     const c = color(it), cat = appCat(it.a.code);
     const head = `<span class="p-ic p-g-${c}">${icon(it.cfg.icon)}</span><h3>${esc(appName(it.a))}</h3>${cat ? `<span class="p-cat">${esc(cat)}</span>` : ''}`;
     const style = ` style="--glow:rgba(${GLOW[c]},.42)"`;
-    if (it.state === 'open') return `<a class="p-app" href="${esc(href(it))}"${sso(it)}${style}><span class="p-live"><span class="p-dot" aria-hidden="true"></span>${esc(t('state.open'))}</span>${head}<span class="p-app-foot">${roleTag(it.role)}<span class="p-go">${icon('arrow')}</span></span></a>`;
+    if (it.state === 'open') return `<a class="p-app" href="${esc(href(it))}"${it.cfg.newTab ? ' target="_blank" rel="noopener" data-newtab' : ''}${sso(it)}${style}><span class="p-live"><span class="p-dot" aria-hidden="true"></span>${esc(t('state.open'))}</span>${head}<span class="p-app-foot">${roleTag(it.role)}<span class="p-go">${icon('arrow')}</span></span></a>`;
     if (it.state === 'soon') return `<div class="p-app p-soon"${style}><span class="p-tag">${esc(t('state.soon'))}</span>${head}<span class="p-app-foot">${roleTag(it.role)}</span></div>`;
     return `<div class="p-app p-join"${style}><span class="p-tag">${esc(t('state.public'))}</span>${head}<span class="p-app-foot"><button type="button" class="btn btn-secondary btn-sm" data-join="${esc(it.a.code)}">${icon('plus')}${esc(t('state.join'))}</button></span></div>`;
   }).join('');
@@ -1183,7 +1183,7 @@ async function renderPortal(user) {
     if (w) w.location.href = url; else location.href = url;
   };
   document.querySelectorAll('a[data-sso]').forEach((a) => {
-    a.addEventListener('click', (e) => openSso(e, a, e.ctrlKey || e.metaKey || e.shiftKey));
+    a.addEventListener('click', (e) => openSso(e, a, 'newtab' in a.dataset || e.ctrlKey || e.metaKey || e.shiftKey));
     a.addEventListener('auxclick', (e) => { if (e.button === 1) openSso(e, a, true); });
   });
 
