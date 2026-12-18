@@ -1473,7 +1473,21 @@ document.getElementById('dir-export').addEventListener('click', () => {
 /* ====================== SUPPRESSION DU COMPTE ======================
    Confirmation obligatoire (case à cocher puis bouton), puis la fonction Supabase supprimer_mon_compte efface
    le compte, le profil, les rôles et les coordonnées. Les apps sont déconnectées juste avant (en arrière-plan,
-   comme pour « Déconnexion ») : une fois le compte supprimé, le jeton du portail ne serait plus reconnu. */
+   comme pour « Déconnexion ») : une fois le compte supprimé, le jeton du portail ne serait plus reconnu.
+   Après la suppression, chaque app connectée par SSO est prévenue (POST /sso/suppression-portail, sans données) :
+   elle lit aussitôt la liste des comptes supprimés avec sa clé et anonymise sa copie du compte
+   (voir suppression-sso/LISEZMOI.md). Sans réponse, l'app rattrape la suppression la nuit suivante. */
+const DELETION_PATH = '/sso/suppression-portail';
+function notifyAppsDeletion() {
+  const urls = [...new Set(Object.values(CONFIG.apps).filter((a) => a.sso && a.url && a.slo !== false)
+    .map((a) => a.url.replace(/\/+$/, '') + DELETION_PATH))];
+  return Promise.allSettled(urls.map((url) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    return fetch(url, { method: 'POST', mode: 'no-cors', credentials: 'omit', cache: 'no-store', keepalive: true, signal: ctrl.signal })
+      .finally(() => clearTimeout(timer));
+  }));
+}
 const dlgDel = document.getElementById('dlg-del'), fDel = document.getElementById('f-del'), delConfirm = document.getElementById('del-confirm');
 document.getElementById('del-open').addEventListener('click', () => {
   fDel.reset(); delConfirm.disabled = true; note(fDel.querySelector('[data-note]'), null);
@@ -1486,6 +1500,7 @@ fDel.addEventListener('submit', (e) => { e.preventDefault();
     await logoutApps();
     const { error } = await sb.rpc('supprimer_mon_compte');
     if (error) return note(fDel.querySelector('[data-note]'), 'error', errText(error));
+    notifyAppsDeletion(); // en arrière-plan : la page n'attend pas les apps
     dlgDel.close();
     CURRENT_USER = null;
     try { await sb.auth.signOut({ scope: 'local' }); } catch { /* session déjà invalide */ }
