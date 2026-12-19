@@ -220,11 +220,12 @@ body.portal.p-theming{transition:background-color .35s,color .35s}
 .p-lang .icon{width:16px;height:16px;color:var(--muted)}
 .portal .p-lang select{appearance:none;-webkit-appearance:none;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:inherit;font:500 13px var(--font);cursor:pointer}
 .p-lang:focus-within{outline:2px solid #6366f1;outline-offset:3px}
-.p-user{display:flex;align-items:center;gap:10px;height:42px;max-width:230px;padding:0 14px 0 5px;padding-inline:5px 14px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface-flat)}
+.p-user{display:flex;align-items:center;gap:10px;min-height:42px;max-width:260px;padding:3px 14px 3px 5px;padding-inline:5px 14px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface-flat)}
 .p-user-txt{min-width:0}
 .p-user b{display:block;overflow:hidden;font-size:13px;line-height:1.2;white-space:nowrap;text-overflow:ellipsis}
 .p-user small{display:block;overflow:hidden;font-size:11px;line-height:1.25;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
 .p-user small:empty{display:none}
+.p-user small.p-user-email{font-size:10.5px}
 .p-av{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#a855f7 55%,#22d3ee);color:#fff;font:600 12px var(--display);text-transform:uppercase;box-shadow:0 4px 14px -4px rgba(124,58,237,.7)}
 .p-av-lg{width:52px;height:52px;font-size:17px}
 .p-av-sm{width:30px;height:30px;font-size:11px;box-shadow:none}
@@ -517,7 +518,7 @@ a.p-app:hover .p-go{color:#fff;border-color:transparent;background:linear-gradie
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
             <select class="lang-select" data-i18n-aria="lang.label"></select>
           </label>
-          <a class="p-user" href="#me-card" data-scroll><span class="p-av" id="me-av"></span><span class="p-user-txt"><b id="me-name"></b><small id="me-role"></small></span></a>
+          <a class="p-user" href="#me-card" data-scroll><span class="p-av" id="me-av"></span><span class="p-user-txt"><b id="me-name"></b><small id="me-email" class="p-user-email"></small><small id="me-role"></small></span></a>
           <button type="button" class="p-icon-btn" id="logout" data-i18n-title="portal.logoutTitle" data-i18n-aria="portal.logoutTitle">
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
           </button>
@@ -1132,6 +1133,8 @@ async function renderPortal(user) {
   document.getElementById('me-av').textContent = initials(nom);
   document.getElementById('orbit-me').textContent = initials(nom);
   document.getElementById('me-name').textContent = nom;
+  // E-mail sous le nom (sauf si le nom affiché est déjà l'e-mail)
+  document.getElementById('me-email').textContent = nom === user.email ? '' : (user.email || '');
   document.getElementById('me-role').textContent = isSuper ? roleLabel('super_admin') : (isAdmin ? roleLabel('admin_app') : '');
   document.getElementById('hello').textContent = t('portal.greet', { name: prenom });
 
